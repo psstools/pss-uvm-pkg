@@ -1,0 +1,55 @@
+// Access to a UVM bench from PSS. The bench side is the SystemVerilog class
+// pss_uvm_imp (src/sv/pss_uvm_pkg.sv).
+//
+// Names ending in _s are solve functions; the others are target functions.
+package pss_uvm_pkg {
+    import std_pkg::*;
+
+    // Handle of the UVM component at 'path': relative to the root the bench
+    // gave to set_root(), or a full name. A path that names no component is a
+    // fatal error, so the result is never null.
+    import solve  function chandle pss_uvm_find_s(string path);
+    import target function chandle pss_uvm_find(string path);
+
+    // Configuration values of the bench: what it published to its import object
+    // (publish_int, publish_str), otherwise what is in the uvm_config_db for the
+    // component at 'path'. 'path' is as for pss_uvm_find; "" is the root itself.
+    // 'dflt' is the result when there is no such value. A value that exists but
+    // is of another kind, or does not fit an int, is an error.
+    import solve  function int    pss_uvm_cfg_int_s(string path, string field, int dflt);
+    import target function int    pss_uvm_cfg_int(string path, string field, int dflt);
+    import solve  function string pss_uvm_cfg_str_s(string path, string field, string dflt);
+    import target function string pss_uvm_cfg_str(string path, string field, string dflt);
+    // Whether there is a value, of any type.
+    import solve  function bool   pss_uvm_cfg_has_s(string path, string field);
+    import target function bool   pss_uvm_cfg_has(string path, string field);
+
+    // Events of the global uvm_event_pool, by the name the bench uses. A triggered
+    // event stays so until it is reset: reset it before starting what triggers it.
+    //
+    // Wait until 'name' is triggered; returns at once if it already is. The result
+    // is false if 'timeout_ns' passed first. 0 looks without waiting; -1 waits
+    // without a timeout.
+    import target function bool   pss_uvm_event_wait(string name, int timeout_ns);
+    import target function void   pss_uvm_event_trigger(string name);
+    import target function void   pss_uvm_event_reset(string name);
+
+    // Let time pass: nanoseconds, or cycles of a clock the bench gave to
+    // set_clock(). 'clock' is the name given there; "" is the one without a name.
+    import target function void   pss_uvm_delay(int ns);
+    import target function void   pss_uvm_delay_clocks(string clock, int cycles);
+
+    // The PSS counterpart of a UVM component. Set 'fullname' in the parent's
+    // init_down; 'component_h' is then available from init_up onwards. With no
+    // 'fullname', 'component_h' stays null.
+    component uvm_component_c {
+        string  fullname;
+        chandle component_h;
+
+        exec init_up {
+            if (fullname != "") {
+                component_h = pss_uvm_find_s(fullname);
+            }
+        }
+    }
+}

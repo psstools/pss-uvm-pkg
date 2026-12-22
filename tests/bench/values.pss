@@ -1,0 +1,98 @@
+// Model for the configuration value tests.
+import std_pkg::*;
+import pss_uvm_pkg::*;
+
+import target function void check_int(string what, int got, int expected);
+import target function void check_str(string what, string got, string expected);
+
+component chan_c {
+    int instance_id;
+    action use_a {
+        rand int in [0..7] id;
+        constraint id == comp.instance_id;
+        exec body { check_int("channel in use", (id < 2) ? 1 : 0, 1); }
+    }
+}
+
+component val_top {
+    int    ch_count;       // read while the component tree is built
+    string label;          // the same
+    chan_c chan[4];
+
+    exec init_down {
+        ch_count = pss_uvm_cfg_int_s("", "ch_count", 4);
+        label = pss_uvm_cfg_str_s("agent", "f_str", "none");
+        foreach (chan[i]) { chan[i].instance_id = i; }
+    }
+
+    // Every type of value; the first also read while solving.
+    action int_a {
+        int    solved;
+        bool   found;
+        exec post_solve {
+            solved = pss_uvm_cfg_int_s("agent", "f_int", -1);
+            found    = pss_uvm_cfg_has_s("agent", "f_int");
+        }
+        exec body {
+            check_int("solve int", solved, -11);
+            check_int("solve has", found ? 1 : 0, 1);
+            check_int("f_int",       pss_uvm_cfg_int("agent", "f_int", -1), -11);
+            check_int("f_uint",      pss_uvm_cfg_int("agent", "f_uint", -1), 12);
+            check_int("f_bit",       pss_uvm_cfg_int("agent", "f_bit", -1), 1);
+            check_int("f_bit16",     pss_uvm_cfg_int("agent", "f_bit16", -1), 0x8055);
+            check_int("f_bitstream", pss_uvm_cfg_int("agent", "f_bitstream", -1), 14);
+            check_int("f_enum",      pss_uvm_cfg_int("agent", "f_enum", -1), 5);
+            check_int("f_byte",      pss_uvm_cfg_int("agent", "f_byte", -1), -3);
+            check_int("f_longint",   pss_uvm_cfg_int("agent", "f_longint", -1), -4);
+            check_int("f_logic8",    pss_uvm_cfg_int("agent", "f_logic8", -1), 0xa5);
+        }
+    }
+    action str_a {
+        string solved;
+        exec post_solve { solved = pss_uvm_cfg_str_s("agent", "f_str", "none"); }
+        exec body {
+            string s = pss_uvm_cfg_str("agent", "f_str", "none");
+            check_str("init_down str", comp.label, "hello");
+            check_str("solve str", solved, "hello");
+            check_str("str", s, "hello");
+            check_int("equal", (s == "hello") ? 1 : 0, 1);
+            check_int("not equal", (s == "none") ? 1 : 0, 0);
+        }
+    }
+    action missing_a {
+        int    i;
+        string s;
+        bool   found;
+        exec post_solve {
+            i   = pss_uvm_cfg_int_s("agent", "nope", 7);
+            s   = pss_uvm_cfg_str_s("agent", "nope", "none");
+            found = pss_uvm_cfg_has_s("agent", "nope");
+        }
+        exec body {
+            check_int("solve int", i, 7);
+            check_int("solve has", found ? 1 : 0, 0);
+            check_str("solve str", s, "none");
+            check_str("str", pss_uvm_cfg_str("agent", "nope", "none"), "none");
+            check_str("empty default", pss_uvm_cfg_str("agent", "nope", ""), "");
+            check_int("int", pss_uvm_cfg_int("agent", "nope", 7), 7);
+            check_int("has", pss_uvm_cfg_has("agent", "nope") ? 1 : 0, 0);
+        }
+    }
+    // Values the bench published.
+    action published_a {
+        exec body {
+            check_int("published over config_db", pss_uvm_cfg_int("agent", "f_int", -1), 100);
+            check_int("published only", pss_uvm_cfg_int("", "ch_count", -1), 2);
+            check_int("published has", pss_uvm_cfg_has("", "ch_count") ? 1 : 0, 1);
+            check_int("another path", pss_uvm_cfg_int("agent", "ch_count", -1), -1);
+            check_str("init_down published", comp.label, "bye");
+            check_str("published str", pss_uvm_cfg_str("agent", "f_str", "none"), "bye");
+        }
+    }
+    // The published count limits the channels that are picked.
+    action chan_a {
+        activity {
+            repeat (8) { do chan_c::use_a with { comp.instance_id < this.comp.ch_count; }; }
+        }
+    }
+}

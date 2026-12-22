@@ -1,0 +1,87 @@
+// The example of docs/user-guide.md: tests for a small copy engine.
+import std_pkg::*;
+import addr_reg_pkg::*;
+import pss_uvm_pkg::*;
+
+// An import of this bench: runs its fill sequence on the sequencer 'sqr'.
+import target function void run_fill_seq(chandle sqr, bit[32] addr, int n_words, bit[32] first);
+
+pure component word_reg_c : reg_c<bit[32], READWRITE, 32> {}
+
+pure component copy_regs_c : reg_group_c {
+    word_reg_c src;
+    word_reg_c dst;
+    word_reg_c len;       // in words
+    word_reg_c start;
+
+    function bit[64] get_offset_of_instance(string name) {
+        if (name == "src") { return 0x0; }
+        if (name == "dst") { return 0x4; }
+        if (name == "len") { return 0x8; }
+        return 0xc;
+    }
+}
+
+// uvm_component_c makes 'component_h' the handle of the UVM component 'fullname'.
+component copy_engine_c : uvm_component_c {
+    copy_regs_c   regs;
+    addr_handle_t mem;
+    int           max_words;
+
+    action copy_a {
+        rand int in [1..64] n_words;
+        constraint n_words <= comp.max_words;
+
+        exec body {
+            // The bench's own sequence fills the source.
+            run_fill_seq(comp.component_h, 0x0, n_words, 0xc0de0000);
+
+            // Register accesses go through the UVM register model.
+            comp.regs.src.write_val(0x0);
+            comp.regs.dst.write_val(0x800);
+            comp.regs.len.write_val(n_words);
+            pss_uvm_delay_clocks("", 2);
+
+            pss_uvm_event_reset("copy_done");
+            comp.regs.start.write_val(1);
+            if (!pss_uvm_event_wait("copy_done", 5000)) {
+                error("no copy_done event");
+            }
+
+            // Memory accesses go to the bus, or to a back door if the bench has one.
+            repeat (i : n_words) {
+                bit[32] got = read32(make_handle_from_handle(comp.mem, 0x800 + 4*i));
+                if (got != 0xc0de0000 + i) {
+                    error("word %d is 0x%x", i, got);
+                }
+            }
+        }
+    }
+}
+
+component example_top {
+    transparent_addr_space_c<> sys;
+    copy_engine_c              engine;
+
+    exec init_down {
+        transparent_addr_region_s<> r;
+        addr_handle_t               base;
+        r.addr = 0;
+        r.size = 0x10000;
+        base = sys.add_nonallocatable_region(r);
+
+        engine.fullname  = "sqr";          // below the root the bench sets
+        engine.mem       = base;
+        engine.max_words = pss_uvm_cfg_int_s("", "max_words", 16);
+        engine.regs.set_handle(make_handle_from_handle(base, 0x1000));
+    }
+
+    action copy_twice_a {
+        activity {
+            repeat (2) { do copy_engine_c::copy_a; }
+        }
+    }
+}
+
+// Lets the bench choose the length: pss.copy_a(8).
+export copy_engine_c::copy_a(int n_words);

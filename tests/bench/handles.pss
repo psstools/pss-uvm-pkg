@@ -1,0 +1,77 @@
+// Model for the component-lookup tests.
+import std_pkg::*;
+import pss_uvm_pkg::*;
+
+// Bench checks: what the handle refers to, and whether two are the same.
+import target function void check_name(chandle h, string expected);
+import target function void check_same(chandle a, chandle b);
+// Shaped like the output of a sequence generator.
+import target function bit[32] run_wr_seq(chandle seqr, bit[32] addr, bit[32] data);
+import target function void check_status(bit[32] status, bit[32] expected);
+
+component agent_c {
+    string fullname;
+    // Looked up while the action is solved, and again while it runs.
+    action check_a {
+        chandle h;
+        exec post_solve { h = pss_uvm_find_s(comp.fullname); }
+        exec body {
+            check_name(h, comp.fullname);
+            check_same(h, pss_uvm_find(comp.fullname));
+        }
+    }
+    action wr_a {
+        rand bit[32] addr;
+        rand bit[32] data;
+        exec body {
+            bit[32] st = run_wr_seq(pss_uvm_find(comp.fullname), addr, data);
+            check_status(st, addr + data);
+        }
+    }
+}
+
+component pss_top {
+    agent_c rel;          // named relative to the root
+    agent_c full;         // the same component, by its full name
+
+    exec init_down {
+        rel.fullname  = "agent.sqr";
+        full.fullname = "uvm_test_top.env0.agent.sqr";
+    }
+
+    // Both names, looked up while solving and while running.
+    action find_a {
+        activity {
+            do agent_c::check_a with { comp == this.comp.rel; };
+            do agent_c::check_a with { comp == this.comp.full; };
+        }
+    }
+    action same_a {
+        exec body {
+            check_same(pss_uvm_find(comp.rel.fullname), pss_uvm_find(comp.full.fullname));
+        }
+    }
+    action rel_a {
+        exec body {
+            check_name(pss_uvm_find("agent.sqr"), "");
+        }
+    }
+    action seq_a {
+        activity { do agent_c::wr_a with { comp == this.comp.rel; addr == 0x40; data == 5; }; }
+    }
+    action missing_a {
+        exec body { chandle h = pss_uvm_find("agent.nope"); }
+    }
+}
+
+// A second model, all full names, for a bench that configures nothing.
+component plain_top {
+    agent_c agent;
+    exec init_down { agent.fullname = "uvm_test_top.env0.agent.sqr"; }
+    action run_a {
+        activity {
+            do agent_c::check_a;
+            do agent_c::wr_a with { addr == 0x10; data == 2; };
+        }
+    }
+}

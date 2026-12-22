@@ -1,0 +1,63 @@
+// Model for the memory-access tests; the map is reg_env in bench_pkg.sv.
+import std_pkg::*;
+import addr_reg_pkg::*;
+import pssunit_pkg::*;
+import target function void check_val(bit[64] got, bit[64] expected);
+
+pure component ctrl_c : reg_c<bit[32], READWRITE, 32> {}
+pure component regs_c : reg_group_c {
+    ctrl_c ctrl;
+    function bit[64] get_offset_of_instance(string name) { return 0x10; }
+}
+
+component mem_top {
+    transparent_addr_space_c<> sys;
+    addr_handle_t base;
+    regs_c regs;
+
+    exec init_down {
+        transparent_addr_region_s<> r;
+        r.addr = 0;
+        r.size = 0x10000;
+        base = sys.add_nonallocatable_region(r);
+        regs.set_handle(make_handle_from_handle(base, 0x1000));
+    }
+
+    // Every width, at an address given by the test's loop.
+    action widths_a {
+        exec body {
+            addr_handle_t h;
+            repeat (i : 2) {
+                h = make_handle_from_handle(comp.base, i == 0 ? 0x2000 : 0x1100);  // no register; uvm_mem
+                write64(h, 0x8877665544332211);
+                check_val(read64(h), 0x8877665544332211);
+                write32(make_handle_from_handle(h, 4), 0xa4a3a2a1);
+                write16(make_handle_from_handle(h, 2), 0xb2b1);
+                write8(make_handle_from_handle(h, 1), 0xc1);
+                check_val(read64(h), 0xa4a3a2a1b2b1c111);
+                check_val(read32(make_handle_from_handle(h, 4)), 0xa4a3a2a1);
+                check_val(read16(make_handle_from_handle(h, 6)), 0xa4a3);
+                check_val(read8(make_handle_from_handle(h, 3)), 0xb2);
+            }
+        }
+    }
+    // Fills a buffer in each of two memories, which the bench puts at 0x4000 and 0x8000.
+    action fill_a {
+        exec body {
+            repeat (i : 4) {
+                write32(make_handle_from_handle(comp.base, 0x4000 + 4*i), 0xa0 + i);
+                write32(make_handle_from_handle(comp.base, 0x8000 + 4*i), 0xb0 + i);
+            }
+            check_val(read32(make_handle_from_handle(comp.base, 0x4004)), 0xa1);
+            mem_poke(0x8004, 0xbeef, 2);
+            check_val(mem_peek(0x8004, 4), 0xbeef);
+            check_val(mem_peek(0x8008, 1), 0xb2);
+        }
+    }
+    action reg_a {
+        exec body {
+            comp.regs.ctrl.write_val(0xcafe);
+            check_val(comp.regs.ctrl.read_val(), 0xcafe);
+        }
+    }
+}

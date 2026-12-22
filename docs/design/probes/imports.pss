@@ -1,0 +1,33 @@
+import std_pkg::*;
+import solve  function chandle uvmx_find_s(string path);
+import target function chandle uvmx_find(string path);
+import solve  function int uvmx_cfg_int_s(chandle c, string field, int dflt);
+import solve  function bool uvmx_cfg_has_s(chandle c, string field);
+import target function void uvmx_start_wr(chandle seqr, bit[32] addr, bit[32] data);
+import target function bit[32] uvmx_start_rd(chandle seqr, bit[32] addr);
+import target function chandle uvmx_seq_create(string t);
+import target function void uvmx_set_int(chandle o, string f, bit[64] v);
+import target function void uvmx_seq_run(chandle s, chandle q);
+component uvm_component_c {
+    string fullname;
+    chandle h;
+    exec init_up { h = uvmx_find_s(fullname); }
+}
+component agent_c : uvm_component_c {
+    int n_ch;
+    
+    action wr_a {
+        rand bit[32] addr; rand bit[32] data;
+        constraint addr < 256;
+        string args;
+        exec body {
+            uvmx_start_wr(comp.h, addr, data);
+            chandle q = uvmx_seq_create("wr_seq"); uvmx_set_int(q, "addr", addr); uvmx_seq_run(q, comp.h);
+        }
+    }
+}
+component pss_top {
+    agent_c a, b;
+    exec init_down { a.fullname = "uvm_test_top.env.a"; b.fullname = "uvm_test_top.env.b"; }
+    action t_a { activity { do agent_c::wr_a; do agent_c::wr_a; } }
+}

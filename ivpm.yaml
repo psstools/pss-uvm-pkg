@@ -1,9 +1,13 @@
 package:
-  name: pss-uvm_util
+  name: pss-uvm-pkg
+  default-dep-set: dev
 
-  deps-sets: []
-
-  paths:
-    export:
-      lib-dirs:
-        - src/
+  dep-sets:
+  - name: use
+    deps: []
+  
+  - name: dev
+    uses: use
+    deps:
+    - name: pssc
+      url: https://github.com/psstools/pssc.git

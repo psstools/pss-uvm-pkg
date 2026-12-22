@@ -1,0 +1,36 @@
+// Model for the host sequence tests.
+import std_pkg::*;
+import pss_uvm_pkg::*;
+
+import target function void check_int(string what, int got, int expected);
+
+component host_top {
+    action pass_a {
+        exec body {
+            pss_uvm_delay(100);
+            check_int("pass_a", 1, 1);
+        }
+    }
+    action fail_a {
+        exec body {
+            int got = 3;
+            pss_uvm_delay(10);
+            if (got != 4) {
+                error("got %d, not 4", got);
+            }
+            check_int("not reached", 0, 1);
+        }
+    }
+    // The failure is the bench's: a uvm_error in an import.
+    action bench_fail_a {
+        exec body {
+            check_int("bench_fail_a", 0, 1);
+            pss_uvm_delay(10);
+        }
+    }
+    action fatal_a {
+        exec body {
+            fatal(1, "cannot go on");
+        }
+    }
+}

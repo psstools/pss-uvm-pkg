@@ -1,0 +1,114 @@
+// Model for the event and delay tests.
+import std_pkg::*;
+import pss_uvm_pkg::*;
+
+import target function void check_int(string what, int got, int expected);
+import target function int now_ns();
+
+component chan_c {
+    string done;           // name of the event
+    int    timeout_ns;
+    int    triggered;      // expected: 1, or 0 for a timeout
+    int    after_ns;       // expected
+    action wait_a {
+        exec body {
+            int  t0 = now_ns();
+            bool ok = pss_uvm_event_wait(comp.done, comp.timeout_ns);
+            check_int(comp.done, ok ? 1 : 0, comp.triggered);
+            check_int("waited", now_ns() - t0, comp.after_ns);
+        }
+    }
+}
+
+component evt_top {
+    chan_c c0, c1, c2;
+
+    exec init_down {
+        c0.done = "done_0"; c0.timeout_ns = 1000; c0.triggered = 1; c0.after_ns = 40;
+        c1.done = "done_1"; c1.timeout_ns = -1;   c1.triggered = 1; c1.after_ns = 20;
+        c2.done = "never";  c2.timeout_ns = 30;   c2.triggered = 0; c2.after_ns = 30;
+    }
+
+    // The bench triggers done_0 after 50 ns and done_1 after 300 ns.
+    action waits_a {
+        exec body {
+            int  t0 = now_ns();
+            bool ok;
+            ok = pss_uvm_event_wait("done_0", 0);
+            check_int("not yet", ok ? 1 : 0, 0);
+            check_int("a look takes no time", now_ns() - t0, 0);
+            ok = pss_uvm_event_wait("done_0", 1000);
+            check_int("triggered", ok ? 1 : 0, 1);
+            check_int("at", now_ns() - t0, 50);
+            pss_uvm_delay(10);
+            ok = pss_uvm_event_wait("done_0", 1000);
+            check_int("still triggered", ok ? 1 : 0, 1);
+            ok = pss_uvm_event_wait("done_0", 0);
+            check_int("still triggered, a look", ok ? 1 : 0, 1);
+            check_int("at once", now_ns() - t0, 60);
+            pss_uvm_event_reset("done_0");
+            ok = pss_uvm_event_wait("done_0", 0);
+            check_int("reset", ok ? 1 : 0, 0);
+            ok = pss_uvm_event_wait("done_0", 30);
+            check_int("timeout", ok ? 1 : 0, 0);
+            check_int("timeout at", now_ns() - t0, 90);
+            ok = pss_uvm_event_wait("done_1", -1);
+            check_int("no timeout", ok ? 1 : 0, 1);
+            check_int("no timeout, at", now_ns() - t0, 300);
+            ok = pss_uvm_event_wait("done_1", -1);
+            check_int("no timeout, still triggered", ok ? 1 : 0, 1);
+        }
+    }
+
+    action trigger_a {
+        exec body {
+            pss_uvm_delay(40);
+            pss_uvm_event_trigger("go");
+            pss_uvm_delay(5);
+            pss_uvm_event_reset("go");
+        }
+    }
+
+    action parallel_a {
+        activity {
+            parallel {
+                do chan_c::wait_a with { comp == this.comp.c0; };
+                do chan_c::wait_a with { comp == this.comp.c1; };
+                do chan_c::wait_a with { comp == this.comp.c2; };
+            }
+        }
+    }
+
+    action send_a { exec body { pss_uvm_delay(15); pss_uvm_event_trigger("between"); } }
+    action receive_a {
+        exec body {
+            int  t0 = now_ns();
+            bool ok = pss_uvm_event_wait("between", 1000);
+            check_int("between", ok ? 1 : 0, 1);
+            check_int("between at", now_ns() - t0, 15);
+        }
+    }
+    action between_a { activity { parallel { do send_a; do receive_a; } } }
+
+    // Clocks of 10 ns, and 100 ns for "slow".
+    action delay_a {
+        exec body {
+            int t0 = now_ns();
+            pss_uvm_delay(25);
+            check_int("25 ns", now_ns() - t0, 25);
+            pss_uvm_delay_clocks("", 1);       // on an edge from here
+            t0 = now_ns();
+            pss_uvm_delay_clocks("", 3);
+            check_int("3 clocks", now_ns() - t0, 30);
+            pss_uvm_delay_clocks("slow", 1);
+            t0 = now_ns();
+            pss_uvm_delay_clocks("slow", 2);
+            check_int("2 slow clocks", now_ns() - t0, 200);
+            pss_uvm_delay(0);
+            pss_uvm_delay_clocks("slow", 0);
+            check_int("none", now_ns() - t0, 200);
+        }
+    }
+    action clock_a      { exec body { pss_uvm_delay_clocks("", 3); } }
+    action slow_clock_a { exec body { pss_uvm_delay_clocks("slow", 3); } }
+}

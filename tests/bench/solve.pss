@@ -1,0 +1,23 @@
+// uvm_component_c: components looked up while the PSS component tree is built.
+import std_pkg::*;
+import pss_uvm_pkg::*;
+import target function void check_name(chandle h, string expected);
+import target function void check_same(chandle a, chandle b);
+
+component solve_top {
+    uvm_component_c rel;
+    uvm_component_c full;
+    uvm_component_c none;   // no name given: no lookup
+
+    exec init_down {
+        rel.fullname  = "agent.sqr";
+        full.fullname = "uvm_test_top.env0.agent.sqr";
+    }
+    action run_a {
+        exec body {
+            check_name(comp.rel.component_h, comp.rel.fullname);
+            check_same(comp.rel.component_h, comp.full.component_h);
+            check_same(comp.rel.component_h, pss_uvm_find(comp.rel.fullname));
+        }
+    }
+}

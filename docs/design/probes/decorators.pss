@@ -1,0 +1,24 @@
+// Model for decorators.sv: one kit import, one generated sequence import, memory.
+import addr_reg_pkg::*;
+import solve  function chandle pss_uvm_find_s(string path);
+import target function void run_my_seq(chandle seqr, bit[32] v1, bit[32] v2);
+component agent_c {
+    string path;
+    chandle component_h;
+    exec init_up { component_h = pss_uvm_find_s(path); }
+    action my_a {
+        rand bit[32] v1; rand bit[32] v2;
+        exec body { run_my_seq(comp.component_h, v1, v2); }
+    }
+}
+component pss_top {
+    transparent_addr_space_c<> mem;
+    agent_c a;
+    addr_handle_t h;
+    exec init_down {
+        a.path = "uvm_test_top.env.a";
+        transparent_addr_region_s<> r; r.addr = 0; r.size = 0x10000;
+        h = mem.add_nonallocatable_region(r);
+    }
+    action wr_a { exec body { write32(comp.h, 0x55); } }
+}

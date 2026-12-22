@@ -1,0 +1,23 @@
+// A target import that takes simulation time and returns a value.
+import std_pkg::*;
+import target function bit[32] run_rd_seq(chandle seqr, bit[32] addr);
+import target function void check_rd(bit[32] addr, bit[32] data);
+component pss_top {
+    chandle seqr;
+    action rd_a {
+        rand bit[32] addr;
+        exec body {
+            bit[32] d = run_rd_seq(comp.seqr, addr);
+            check_rd(addr, d);
+        }
+    }
+    action expr_a {
+        exec body { check_rd(3, run_rd_seq(comp.seqr, 1) + run_rd_seq(comp.seqr, 2) - 0x100); }
+    }
+    action par_a {
+        activity {
+            parallel { do rd_a with { addr == 0x20; }; do rd_a with { addr == 0x10; }; }
+            do expr_a;
+        }
+    }
+}
