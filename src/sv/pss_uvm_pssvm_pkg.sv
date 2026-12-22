@@ -15,7 +15,8 @@
 //   seq.start(null);                   // in run_phase; the sequence objects
 //
 // An action that fails is one uvm_error, id "PSSVM", and makes seq.passed() 0.
-// PSS fatal() is a uvm_error too: it ends the action, not the test.
+// PSS fatal() is one uvm_fatal, id "PSS", from pss_uvm_imp. Where the run goes on
+// after it (a report catcher), the action has failed and passed() is 0.
 `include "uvm_macros.svh"
 
 package pss_uvm_pssvm_pkg;
@@ -170,8 +171,10 @@ package pss_uvm_pssvm_pkg;
 
   // Load a PSS image, with the engine's failures reported to UVM. A second model
   // in the simulation needs a `name`. The image "" is the one of +pssvm.img.
+  // The engine passes on every PSS message(), and the UVM verbosity decides what
+  // is shown; +pssvm.verbosity=<0..4> makes the engine itself leave out more.
   function automatic pssvm_if pss_uvm_load(string image = "", string name = "");
-    pssvm_if vm = pssvm::load_as(name, image);
+    pssvm_if vm = pssvm::load_as(name, image, "verbosity=4");
     if (vm == null)
       `uvm_fatal("PSS_UVM", {"Cannot load the PSS image '", image,
         "'. The PSSVM-ERROR line above says why."})

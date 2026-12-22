@@ -13,8 +13,8 @@
 // The bench's own imports go in a class that extends this one. To replace a
 // behaviour, override its method there.
 class pss_uvm_imp #(type BaseT = uvm_object) extends
-    pss_uvm_events #(pss_uvm_values #(pss_uvm_handles #(pss_uvm_mem_router #(
-        pss_uvm_root #(BaseT)))));
+    pss_uvm_output #(pss_uvm_events #(pss_uvm_values #(pss_uvm_handles #(
+        pss_uvm_mem_router #(pss_uvm_root #(BaseT))))));
   function new(string name = "");
     super.new(name);
   endfunction

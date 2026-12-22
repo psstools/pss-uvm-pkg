@@ -394,7 +394,8 @@ The core must not import pssvm, so that the package is useful with other tools.
   `vm.status()`: that has only the last call of the calling process, so a later
   action, or a fork, would hide a failure. A failure in a fork counts for every
   sequence then running on that engine. A `uvm_error` of the bench does not count.
-- **PSS `fatal()` is a `uvm_error`**: pssvm reports it as a failed call.
+- **PSS `fatal()` is a `uvm_fatal`** of the import object (§8.4). The listener stays
+  quiet about it, and the sequence counts it as a failure.
 - The member is `pss`, not `top`: in an extending class Verilator takes `top` for
   a module of that name.
 
@@ -526,7 +527,7 @@ one change from the LRM's example: pssc's `write32` has a third parameter,
 
 ### 8.4 Output: `print`, `message`, `fatal`
 
-Status: agreed 2026-12-22, not implemented yet. The owner confirmed that `fatal()`
+Status: implemented (`src/sv/pss_uvm_output.svh`). The owner confirmed that `fatal()`
 ends the simulation by default; a bench overrides `pss_fatal` for anything else.
 
 The import object gets three functions, one per PSS output function. pssc's
@@ -570,34 +571,37 @@ once, with the PSS file and line: `uvm_error` through `pssvm_uvm_listener`.
 and UVM decides. `+pssvm.verbosity` still wins, for runs where formatting unused
 messages costs too much.
 
-**One report per `fatal()`.** The engine also ends the action as failed, which is
-the `uvm_error` of today. The event gets a flag that says the import object has
-reported it: `pssvm_uvm_listener` then stays quiet, and the host sequence still
-counts the failure. This matters where the run goes on after `uvm_fatal`: a
+**One report per `fatal()`.** The engine also ends the action as failed, which
+would be a `uvm_error` as well. The event has a flag, `reported`, that says the import
+object has reported it: `pssvm_uvm_listener` then stays quiet, and the host sequence
+still counts the failure. `pssvm_report_catcher` leaves out a `uvm_fatal` with id `PSS`. This matters where the run goes on after `uvm_fatal`: a
 report catcher, or Verilator, which finishes the time step.
 
-#### What has to change
+#### What was changed
 
-Today both engines hand SV a severity and the text only. The level is dropped,
-and `print` looks like `message(NONE)`.
+Before, both engines handed SV a severity and the text only. The level was dropped,
+and `print` looked like `message(NONE)`.
 
 | Where | Change |
 |---|---|
-| `zuspec-rt-eng` | keep the level or status in the message queue; tell `print` from `message` |
-| `zuspec-be-bc` | the same for the Python engine, which also has to queue `fatal`; a new engine method for the level; the platform class calls one function per kind |
-| `pssc` | `pss_out_if`; `sv-api` writes the defaults and forwards; the event flag |
-| here | a part `pss_uvm_output`; `pss_uvm_load`; tests; user guide |
+| `zuspec-rt-eng` | the level or status is kept in the message queue; the engine tells `print` from `message` |
+| `zuspec-be-bc` | the same for the Python engine, which now also queues `fatal`; a new engine method, `message_level`; the platform class calls one function per kind |
+| `pssc` | `pss_out_if`; `sv-api` writes the defaults and forwards; the event flag; output from building the model comes once |
+| here | the part `pss_uvm_output`; `pss_uvm_load`; tests; user guide |
 
-Two things to watch:
+Three things to know:
 
-- **Output while the model is built** (`init_down`, `init_up`) is queued until the
-  first action runs. `create` has to deliver it before it returns.
+- **Output while the model is built** (`init_down`, `init_up`) is delivered before `create`
+  returns.
 - **Compatibility.** A bench class that implements `<root>_imp_if` directly must
   add the three functions. One that extends `<root>_imp_base` needs nothing, but
   its log lines lose the `PSSVM-MSG:` prefix, and a PSS `fatal()` now ends its
   simulation instead of only failing the action. `pssc test` runs several tests
   in one simulation and has its own platform class: there `fatal()` keeps
   failing just the one test.
+- **A `fatal()` while the image loads.** A model without solve imports is also built at
+  load. A `fatal()` there fails the load: no import object exists yet to report it.
+  (Expected from the code, not tested.)
 
 **What psslift hands over:** `psslift_find`, `psslift_root::map` (retargeting to
 another env instance), its `uvm_fatal` memory stubs, the host sequence, and

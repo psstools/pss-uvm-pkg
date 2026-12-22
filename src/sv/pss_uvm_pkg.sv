@@ -20,5 +20,6 @@ package pss_uvm_pkg;
   `include "pss_uvm_values.svh"
   `include "pss_uvm_clock.svh"
   `include "pss_uvm_events.svh"
+  `include "pss_uvm_output.svh"
   `include "pss_uvm_imp.svh"
 endpackage

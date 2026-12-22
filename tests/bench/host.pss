@@ -5,6 +5,18 @@ import pss_uvm_pkg::*;
 import target function void check_int(string what, int got, int expected);
 
 component host_top {
+    exec init_down { message(LOW, "in init_down"); }
+    exec init_up   { message(LOW, "in init_up"); }
+    action output_a {
+        exec body {
+            print("print %d", 5);
+            message(NONE, "level none");
+            message(LOW, "level low");
+            message(MEDIUM, "level medium");
+            message(HIGH, "level high");
+            message(FULL, "level full");
+        }
+    }
     action pass_a {
         exec body {
             pss_uvm_delay(100);
@@ -30,7 +42,7 @@ component host_top {
     }
     action fatal_a {
         exec body {
-            fatal(1, "cannot go on");
+            fatal(7, "cannot go on");
         }
     }
 }

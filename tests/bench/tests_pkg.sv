@@ -968,6 +968,22 @@ package tests_pkg;
   endclass
 
   // Each has one report: +CASE=<name>.
+  class pss_fatal_demoter extends uvm_report_catcher;
+    function new(string name = "pss_fatal_demoter"); super.new(name); endfunction
+    virtual function action_e catch();
+      if (get_severity() == UVM_FATAL && get_id() == "PSS") set_severity(UVM_WARNING);
+      return THROW;
+    endfunction
+  endclass
+
+  // A PSS fatal() that does not end the simulation.
+  class go_on_imp extends host_imp_t;
+    function new(string name = ""); super.new(name); endfunction
+    virtual function void pss_fatal(int status, string text);
+      `uvm_error("PSS", $sformatf("fatal (status %0d): %s", status, text))
+    endfunction
+  endclass
+
   class host_fail_test extends host_test;
     `uvm_component_utils(host_fail_test)
     function new(string name, uvm_component parent); super.new(name, parent); endfunction
@@ -1025,11 +1041,59 @@ package tests_pkg;
           run_seq(by_name, 1);
         end
         "fatal":     begin end_ns = 0; by_name.action = "fatal_a"; run_seq(by_name, 1); end
+        "fatal_catcher": begin
+          void'(pssvm_report_catcher::install());
+          end_ns = 0;
+          by_name.action = "fatal_a";
+          run_seq(by_name, 1);
+        end
+        // The bench lets the run go on after a PSS fatal(): the sequence still fails.
+        "fatal_demoted": begin
+          pss_fatal_demoter demoter = new("demoter");
+          uvm_report_cb::add(null, demoter);
+          end_ns = 0;
+          by_name.action = "fatal_a";
+          run_seq(by_name, 1);
+        end
+        "fatal_override": begin
+          go_on_imp go_on = new("go_on");
+          top = host_top_rt::create(pss_uvm_load("host_top.zbc", "go_on"), go_on);
+          end_ns = 0;
+          by_name.action = "fatal_a";
+          run_seq(by_name, 1);
+        end
         "no_action": run_seq(by_name, 0);
         "no_top":    by_name.start(null);
         "bad_image": void'(pss_uvm_load("nothing.zbc", "other"));
         default:     `uvm_fatal("BENCH", {"no such case: ", name})
       endcase
+    endtask
+  endclass
+
+  // PSS output comes from the component `model`, whose own verbosity is
+  // +MODEL_VERBOSITY=<n> if given. "created" marks the return of create().
+  class host_output_test extends host_test;
+    `uvm_component_utils(host_output_test)
+    env model;
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    function void build_phase(uvm_phase phase);
+      int verbosity;
+      model = new("model", this);
+      if ($value$plusargs("MODEL_VERBOSITY=%d", verbosity))
+        model.set_report_verbosity_level(verbosity);
+    endfunction
+    function void start_of_simulation_phase(uvm_phase phase);
+      imp = new("imp");
+      imp.set_root(model);
+      top = host_top_rt::create(pss_uvm_load("host_top.zbc"), imp);
+      `uvm_info("BENCH", "created", UVM_NONE)
+    endfunction
+    task body();
+      seq_t s = new("s");
+      s.pss = top;
+      s.action = "output_a";
+      s.start(null);
+      expect_int("passed", s.passed(), 1);
     endtask
   endclass
 

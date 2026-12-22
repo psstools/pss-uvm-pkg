@@ -454,11 +454,40 @@ Each failed action is one `uvm_error` with the id `PSSVM`, which names the actio
 the PSS file and line, and the message given to `error()`. The failure ends that
 action. The next one in `run_actions()` still runs, and here it fails too.
 
+## Output from PSS
+
+PSS `print()`, `message()` and `fatal()` are UVM reports with the id `PSS`. They
+come from the component given to `set_root`, so its verbosity and report settings
+apply to them, as do those of the whole test.
+
+| PSS | UVM report |
+|---|---|
+| `print(...)` | `uvm_info` at `UVM_NONE`: always shown |
+| `message(level, ...)` | `uvm_info`; `NONE`, `LOW`, `MEDIUM`, `HIGH` and `FULL` become `UVM_NONE` to `UVM_FULL` |
+| `fatal(status, ...)` | `uvm_fatal`, with the status in the text: the simulation ends |
+| `error(...)` | one `uvm_error` with the id `PSSVM`, as shown above; only the action ends |
+
+So `+UVM_VERBOSITY=UVM_HIGH` also shows the `HIGH` messages of PSS. In a run where
+formatting unused messages costs too much time, `+pssvm.verbosity=<n>`, 0 (`NONE`)
+to 4 (`FULL`), makes the PSS engine leave out messages above that level before UVM
+sees them.
+
+To go on after a PSS `fatal()`, override `pss_fatal` in the class that extends
+`pss_uvm_imp`:
+
+<!-- from tests/bench/tests_pkg.sv -->
+```systemverilog
+virtual function void pss_fatal(int status, string text);
+  `uvm_error("PSS", $sformatf("fatal (status %0d): %s", status, text))
+endfunction
+```
+
+The action that called `fatal()` has failed in any case, and the sequence counts
+it. `pss_print(text)` and `pss_message(level, text)` can be overridden in the same
+way.
+
 ## Limits
 
-- PSS `fatal()` is a `uvm_error`. It ends the action, but not the test.
-- PSS `message()` is printed as a `PSSVM-MSG:` line. It is not a UVM report, so
-  UVM verbosity and report catchers do not affect it.
 - Two actions started at the same time from SystemVerilog on one PSS component
   take turns in imports: the second import starts when the first has returned.
 - A string that PSS reads can be compared with `==`, printed, and passed on. Other
