@@ -5,7 +5,7 @@ This file says what to build, in what order, and where it stands.
 
 ## Status
 
-2026-12-22: steps 1 to 7 are done. Lookup in `init_up` needed pssvm's C engine to serve
+2026-12-22: steps 1 to 8 are done. Lookup in `init_up` needed pssvm's C engine to serve
 solve imports while `<root>_rt::create` builds the component tree. The owner
 chose to add that here, in `zuspec-rt-eng`, `zuspec-be-bc` and `pssc` under
 `packages/` (branch `pss-uvm-imp` in each). The Python engine under SV and the older `sv_vm`
@@ -23,6 +23,7 @@ Run the tests with `direnv exec . python -m pytest tests -q`.
 | 5. pssvm binding | done |
 | 6. User documentation | done: [user-guide.md](../user-guide.md) |
 | 7. Output | done; not run in SV: the Python engine (`pyhdl-if` is not in this environment) |
+| 8. Output of a load that fails: `print`, `message`, `fatal` and `error` texts come before the `PSSVM-ERROR` line | done; not run in SV: the Python engine |
 
 ## Ground rules
 

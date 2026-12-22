@@ -1065,6 +1065,7 @@ package tests_pkg;
         "no_action": run_seq(by_name, 0);
         "no_top":    by_name.start(null);
         "bad_image": void'(pss_uvm_load("nothing.zbc", "other"));
+        "bad_config": void'(pss_uvm_load("bad_top.zbc", "other"));
         default:     `uvm_fatal("BENCH", {"no such case: ", name})
       endcase
     endtask

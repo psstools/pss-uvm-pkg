@@ -44,6 +44,17 @@ def test_mistake_is_one_fatal(run, case, words):
     one_report(run("host_fail_test", f"+CASE={case}"), "UVM_FATAL", words)
 
 
+def test_pss_fatal_while_loading_is_shown(run):
+    """Loading builds the model: its output comes before the one uvm_fatal."""
+    r = run("host_fail_test", "+CASE=bad_config")
+    one_report(r, "UVM_FATAL", ["[PSS_UVM]", "bad_top.zbc"])
+    lines = r.out.splitlines()
+    at = lines.index("before fatal")
+    assert lines[at + 1] == "PSS fatal (status 5): bad config"
+    assert lines[at + 2].startswith("PSSVM-ERROR: load bad_top.zbc: ")
+    assert lines[at + 3].startswith("UVM_FATAL ")
+
+
 @pytest.mark.parametrize("case", ["fatal", "fatal_catcher"])
 def test_pss_fatal_is_one_report(run, case):
     r = run("host_fail_test", f"+CASE={case}")

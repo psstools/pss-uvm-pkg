@@ -1,0 +1,10 @@
+// Model whose set-up fails while the image is loaded.
+import std_pkg::*;
+
+component bad_top {
+    exec init_down {
+        print("before fatal");
+        fatal(5, "bad config");
+    }
+    action nop_a { exec body { print("not reached"); } }
+}

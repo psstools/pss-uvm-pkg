@@ -18,7 +18,10 @@ UVM = REPO / "packages" / "uvm" / "src"
 MODELS = {"pss_top": ["handles.pss"], "plain_top": ["handles.pss"], "solve_top": ["solve.pss"],
           "mem_top": ["mem.pss"], "val_top": ["values.pss"],
           "evt_top": ["events.pss"], "host_top": ["host.pss"],
-          "example_top": ["example.pss"]}  # root: sources
+          "example_top": ["example.pss"],
+          "bad_top": ["bad.pss"]}  # root: sources
+# Loaded only. Verilator cannot compile a generated package that no class uses.
+IMAGE_ONLY = {"bad_top"}
 
 
 def _run(cmd, log, timeout):
@@ -64,6 +67,8 @@ def bench():
         _must(["pssc", "build", "-o", f"{root}.zbc", "--root", root, "--api",
                "--export-action", "*", "--native", REPO / "src/pss/pss_uvm_pkg.pss",
                *(BENCH / s for s in srcs)], f"pssc_{root}")
+        if root in IMAGE_ONLY:
+            continue
         _must(["pssc", "sv-api", "-o", f"{root}_rt_pkg.sv", f"{root}.zbc"], f"svapi_{root}")
         rt_pkgs.append(f"{root}_rt_pkg.sv")
     share, lib = Path(_sv_path()), Path(_sv_path("--lib"))

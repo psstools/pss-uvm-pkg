@@ -486,6 +486,15 @@ The action that called `fatal()` has failed in any case, and the sequence counts
 it. `pss_print(text)` and `pss_message(level, text)` can be overridden in the same
 way.
 
+If `init_down` or `init_up` calls `fatal()` or `error()`, the model may already fail
+in `pss_uvm_load`, before there is a component to report from. Its output is then in
+the log as plain lines, whatever the UVM verbosity, just before the `uvm_fatal` of
+`pss_uvm_load`:
+
+```
+PSS fatal (status 5): bad config
+```
+
 ## Limits
 
 - Two actions started at the same time from SystemVerilog on one PSS component

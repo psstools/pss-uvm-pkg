@@ -599,9 +599,13 @@ Three things to know:
   simulation instead of only failing the action. `pssc test` runs several tests
   in one simulation and has its own platform class: there `fatal()` keeps
   failing just the one test.
-- **A `fatal()` while the image loads.** A model without solve imports is also built at
-  load. A `fatal()` there fails the load: no import object exists yet to report it.
-  (Expected from the code, not tested.)
+- **A `fatal()` or `error()` while the image loads.** A model without solve imports is
+  also built at load. A `fatal()` or `error()` there fails the load. No import object
+  exists yet to report it, so the engine package prints what the model said as plain
+  lines: its output so far, then `PSS fatal (status 5): bad config` or
+  `PSS error: ...`, then the `PSSVM-ERROR` line. `pss_uvm_load` adds its one `uvm_fatal`.
+  UVM verbosity does not apply to these lines. Tested on the C engine; the Python
+  engine has the same change, but it has not been run under SV.
 
 **What psslift hands over:** `psslift_find`, `psslift_root::map` (retargeting to
 another env instance), its `uvm_fatal` memory stubs, the host sequence, and
