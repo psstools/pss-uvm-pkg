@@ -138,6 +138,38 @@ package tests_pkg;
     endtask
   endclass
 
+  // Actions started at once overlap in their imports: those on two agents take
+  // the time of one, and those on one sequencer share it.
+  class overlap_test extends base_test;
+    `uvm_component_utils(overlap_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task body();
+      top_imp_t imp = new("imp");
+      pss_top_exp_if top;
+      int start, one;
+      imp.set_root(env0);
+      top = create_top(imp);
+      start = $time;
+      top.seq_a();
+      one = $time - start;
+      start = $time;
+      fork
+        top.seq_a();
+        top.far_a();
+      join
+      if (one == 0) `uvm_error("CHECK", "the sequence took no time")
+      expect_int("both agents took", $time - start, one);
+      expect_int("env0 items", env0.agent.drv.count, 2);
+      expect_int("env1 items", env1.agent.drv.count, 1);
+      fork
+        top.seq_a();
+        top.near_a();
+      join
+      expect_int("env0 items", env0.agent.drv.count, 4);
+      expect_int("checks", imp.checks, 5);
+    endtask
+  endclass
+
   // Expected to end in a fatal error: see test_handles.py.
   class missing_target_test extends base_test;
     `uvm_component_utils(missing_target_test)
@@ -173,8 +205,9 @@ package tests_pkg;
     `uvm_component_utils(bad_handle_test)
     function new(string name, uvm_component parent); super.new(name, parent); endfunction
     task body();
-      if (pss_uvm_handle #(sequencer)::get(0) != null) `uvm_error("CHECK", "0 is not null")
-      void'(pss_uvm_handle #(sequencer)::get('hdead));
+      if (pss_uvm_handle #(sequencer)::get(null) != null) `uvm_error("CHECK", "null is not null")
+      void'(pss_uvm_handle #(sequencer)::get(
+        zsp_rt_bc_pkg::zsp_rt_bc_to_handle('hdead)));
     endtask
   endclass
 

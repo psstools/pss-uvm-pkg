@@ -60,7 +60,7 @@ They ran out of memory: `trace_harness.run_many` starts one compile per `os.cpu_
   So a target function is an SV `task f(output T status, input ...)`, and a
   solve function is an SV `function`. Check the exact prototype against what
   `pssc sv-api` generates; it must match, argument names included.
-- The core (`pss_uvm_pkg.sv`) imports only `uvm_pkg`. Handles are `bit [63:0]`.
+- The core (`pss_uvm_pkg.sv`) imports only `uvm_pkg`. Handles are `chandle` (since 2026-12-23).
 - The parts are internal. Users see `pss_uvm_imp`, its public configuration
   calls, and `pss_uvm_mem_backend`.
 - Build and sim output goes to log files. This job has 2 cores and 6 GB:

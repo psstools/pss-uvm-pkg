@@ -3,7 +3,8 @@ import pytest
 
 
 @pytest.mark.parametrize("test", [
-    "find_test", "two_roots_test", "unconfigured_test", "sequence_test"])
+    "find_test", "two_roots_test", "unconfigured_test", "sequence_test",
+    "overlap_test"])
 def test_passes(run, test):
     r = run(test)
     assert r.passed(), r.out[-3000:]
@@ -18,7 +19,7 @@ def test_component_type(run):
     ("missing_target_test", ["'agent.nope'", "'uvm_test_top.env0'"]),
     ("missing_solve_test", ["'agent.sqr'", "set_root()"]),
     ("wrong_type_test", ["'uvm_test_top.env0'", "type env", "sequencer"]),
-    ("bad_handle_test", ["0xdead", "sequencer"]),
+    ("bad_handle_test", ["not a handle", "sequencer"]),
 ])
 def test_is_fatal(run, test, words):
     r = run(test)

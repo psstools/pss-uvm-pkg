@@ -65,10 +65,12 @@ is null. The PSS type stays `chandle`. How it reaches SV differs by tool:
 | Path | SV type of a PSS `chandle` |
 |---|---|
 | LRM Table D.7 | `chandle` **[read]** |
-| pssvm (`pssc sv-api`) | `bit [63:0]` (`addr_handle_t`) **[probed]** |
+| pssvm (`pssc sv-api`) | `chandle` since 2026-12-23; before that `bit [63:0]` |
 | C | `void *` **[read]** |
 
-pssvm therefore needs no conversion. Only the LRM-style SV binding does.
+**Changed 2026-12-23:** pssvm follows the LRM now, so the package's handles are
+`chandle` too. `pss_uvm_pssvm_pkg.sv` makes them with the engine's converter; the
+core asks through `pss_uvm_handle_maker` and still needs only `uvm_pkg`.
 
 **Integer to `chandle` without a C file.** This is the `memset` approach:
 import a libc function that returns its pointer argument, with length 0.
@@ -510,8 +512,7 @@ different memories **[probed]**, `probes/imp_routing.sv` (stand-ins for generate
 code; it predates this section and holds the router as a member).
 
 LRM-style SV imports are plain package tasks with no instance argument. Such a
-binding instantiates `pss_uvm_imp #()`, with no generated base, and calls that. pssvm types a handle as `bit [63:0]` where the LRM has `chandle`, so
-those shims also convert handles (§3).
+binding instantiates `pss_uvm_imp #()`, with no generated base, and calls that. Handles are `chandle` there too (§3).
 
 ### 8.3 Routing within one instance
 

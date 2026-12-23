@@ -146,7 +146,7 @@ package example_pkg;
   class example_imp extends pss_uvm_imp #(example_top_imp_base #(uvm_object));
     function new(string name = ""); super.new(name); endfunction
 
-    virtual task run_fill_seq(input bit [63:0] sqr, input bit [31:0] addr,
+    virtual task run_fill_seq(input chandle sqr, input bit [31:0] addr,
                               input int n_words, input bit [31:0] first);
       fill_seq seq = fill_seq::type_id::create("seq");
       seq.addr = addr;
@@ -418,9 +418,14 @@ write a task of the same name in the class that extends `pss_uvm_imp`. In the
 example this is `run_fill_seq`. A target function is a task, and can take time.
 A solve function is a function.
 
-A UVM object is a `chandle` in PSS and a `bit [63:0]` in the task.
+A UVM object is a `chandle` in PSS and in the task.
 `pss_uvm_handle #(T)::get(handle)` gives the object back. It is null for a null
 handle. A handle of an object that is not a `T` is a fatal error.
+
+Actions started at the same time overlap, so an import task can be called again
+before an earlier call has returned. Keep what belongs to one call in the task's own
+variables, not in the import object. `pssvm::get_context()` and `pssvm::stim_id()`
+tell which scenario and which action made the call.
 
 ## Running actions
 
@@ -429,6 +434,8 @@ actions in `run_actions()`, as `copy_seq` does. Set the sequence's `pss` to what
 `create` returned, then start it with `start(null)` or as a default sequence.
 
 - The sequence holds the phase while it runs. You need no objection.
+- Actions called in a `fork` overlap, as do those of two sequences. Each works on a
+  state of its own, which starts as `init_down` and `init_up` left it.
 - To run one action without arguments, no class is needed: set `action` to its
   name in a `pss_uvm_host_seq #(example_top_exp_if)`.
 - After the run, `passed()` tells whether every action passed, and `failures`
@@ -497,8 +504,6 @@ PSS fatal (status 5): bad config
 
 ## Limits
 
-- Two actions started at the same time from SystemVerilog on one PSS component
-  take turns in imports: the second import starts when the first has returned.
 - A string that PSS reads can be compared with `==`, printed, and passed on. Other
   string functions, such as `size()`, are refused when the model is loaded. PSS
   can also not make an event name from a number with `format()`; give each

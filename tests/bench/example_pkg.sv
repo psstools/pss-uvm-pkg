@@ -11,7 +11,7 @@ package example_pkg;
   class example_imp extends pss_uvm_imp #(example_top_imp_base #(uvm_object));
     function new(string name = ""); super.new(name); endfunction
 
-    virtual task run_fill_seq(input bit [63:0] sqr, input bit [31:0] addr,
+    virtual task run_fill_seq(input chandle sqr, input bit [31:0] addr,
                               input int n_words, input bit [31:0] first);
       fill_seq seq = fill_seq::type_id::create("seq");
       seq.addr = addr;

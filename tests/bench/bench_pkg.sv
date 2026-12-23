@@ -272,7 +272,7 @@ package bench_pkg;
   // class it is wrapped around.
   class my_seqs_imp #(type BaseT = uvm_object) extends BaseT;
     function new(string name = ""); super.new(name); endfunction
-    virtual task run_wr_seq(output bit [31:0] status, input bit [63:0] seqr,
+    virtual task run_wr_seq(output bit [31:0] status, input chandle seqr,
                             input bit [31:0] addr, input bit [31:0] data);
       wr_seq seq = wr_seq::type_id::create("seq");
       sequencer s = pss_uvm_handle #(sequencer)::get(seqr);
@@ -288,7 +288,7 @@ package bench_pkg;
     int    checks;
     string last_name;
     function new(string name = ""); super.new(name); endfunction
-    virtual task check_name(input bit [63:0] h, input string expected);
+    virtual task check_name(input chandle h, input string expected);
       uvm_component c = pss_uvm_handle #(uvm_component)::get(h);
       string below = {this.get_root().get_full_name(), ".", expected};
       checks++;
@@ -311,9 +311,9 @@ package bench_pkg;
       checks++;
       if (got != expected) `uvm_error("CHECK", $sformatf("%s: '%s', not '%s'", what, got, expected))
     endtask
-    virtual task check_same(input bit [63:0] a, input bit [63:0] b);
+    virtual task check_same(input chandle a, input chandle b);
       checks++;
-      if (a != b || a == 0) `uvm_error("CHECK", $sformatf("handles %0d and %0d", a, b))
+      if (a != b || a == null) `uvm_error("CHECK", "the handles differ, or are null")
     endtask
     virtual task check_status(input bit [31:0] status, input bit [31:0] expected);
       checks++;

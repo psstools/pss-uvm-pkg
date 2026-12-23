@@ -33,10 +33,12 @@ component agent_c {
 component pss_top {
     agent_c rel;          // named relative to the root
     agent_c full;         // the same component, by its full name
+    agent_c far;          // one of another env
 
     exec init_down {
         rel.fullname  = "agent.sqr";
         full.fullname = "uvm_test_top.env0.agent.sqr";
+        far.fullname  = "uvm_test_top.env1.agent.sqr";
     }
 
     // Both names, looked up while solving and while running.
@@ -58,6 +60,13 @@ component pss_top {
     }
     action seq_a {
         activity { do agent_c::wr_a with { comp == this.comp.rel; addr == 0x40; data == 5; }; }
+    }
+    // Run together with seq_a: on another agent, and on the same one.
+    action far_a {
+        activity { do agent_c::wr_a with { comp == this.comp.far; addr == 0x80; data == 7; }; }
+    }
+    action near_a {
+        activity { do agent_c::wr_a with { comp == this.comp.rel; addr == 0xc0; data == 9; }; }
     }
     action missing_a {
         exec body { chandle h = pss_uvm_find("agent.nope"); }

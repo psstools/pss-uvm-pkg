@@ -1,29 +1,50 @@
-// A PSS chandle for a UVM object: an integer, the same one each time the same
-// object is asked for. 0 is null. Entries are never removed, so this is for
-// objects that live as long as the simulation, such as components.
-class pss_uvm_handle_table;
-  local static bit [63:0] m_handles[uvm_object];
-  local static uvm_object m_objects[bit [63:0]];
-  local static bit [63:0] m_last;
+// Makes the values of the handles: a chandle that is not null, and another one for
+// each 'n' (1, 2, ...). SystemVerilog cannot do that, a PSS tool can. The file
+// for pssvm, pss_uvm_pssvm_pkg.sv, sets one; for another tool, extend this class
+// and call pss_uvm_handle_table::set_maker before PSS looks up a component.
+virtual class pss_uvm_handle_maker;
+  pure virtual function chandle make(longint unsigned n);
+endclass
 
-  static function bit [63:0] to_handle(uvm_object obj);
-    if (obj == null) return 0;
+// A PSS chandle for a UVM object: the same one each time the same object is
+// asked for. Entries are never removed, so this is for objects that live as long
+// as the simulation, such as components.
+class pss_uvm_handle_table;
+  local static chandle              m_handles[uvm_object];
+  local static uvm_object           m_objects[chandle];
+  local static longint unsigned     m_last;
+  local static pss_uvm_handle_maker m_maker;
+
+  static function void set_maker(pss_uvm_handle_maker maker);
+    m_maker = maker;
+  endfunction
+
+  static function chandle to_handle(uvm_object obj);
+    if (obj == null) return null;
     if (!m_handles.exists(obj)) begin
+      chandle h;
+      if (m_maker == null) begin
+        `uvm_fatal_context("PSS_UVM", {"No handle can be made for '", obj.get_full_name(),
+          "': compile pss_uvm_pssvm_pkg.sv, or call pss_uvm_handle_table::set_maker()"},
+          uvm_root::get())
+        return null;
+      end
       m_last++;
-      m_handles[obj]    = m_last;
-      m_objects[m_last] = obj;
+      h = m_maker.make(m_last);
+      m_handles[obj] = h;
+      m_objects[h]   = obj;
     end
     return m_handles[obj];
   endfunction
 
-  // null for 0 and for an integer that is not a handle.
-  static function uvm_object to_object(bit [63:0] handle);
-    if (!m_objects.exists(handle)) return null;
+  // null for null and for a chandle that is not from to_handle.
+  static function uvm_object to_object(chandle handle);
+    if (handle == null || !m_objects.exists(handle)) return null;
     return m_objects[handle];
   endfunction
 
-  static function bit is_handle(bit [63:0] handle);
-    return handle == 0 || m_objects.exists(handle);
+  static function bit is_handle(chandle handle);
+    return handle == null || m_objects.exists(handle);
   endfunction
 endclass
 
@@ -34,17 +55,17 @@ endclass
 //
 // null for a null handle. Anything else that is not a T is a fatal error.
 class pss_uvm_handle #(type T = uvm_component);
-  static function T get(bit [63:0] handle);
+  static function T get(chandle handle);
     uvm_object obj = pss_uvm_handle_table::to_object(handle);
     T result;
     if (!pss_uvm_handle_table::is_handle(handle))
       `uvm_fatal_context("PSS_UVM", $sformatf(
-        "0x%0h is not a handle from pss_uvm_find; expected one for a %s",
-        handle, $typename(T)), uvm_root::get())
+        "PSS passed a chandle that is not a handle from pss_uvm_find; expected one for a %s",
+        $typename(T)), uvm_root::get())
     else if (obj != null && !$cast(result, obj))
       `uvm_fatal_context("PSS_UVM", $sformatf(
-        "handle %0d refers to '%s' of type %s; expected a %s",
-        handle, obj.get_full_name(), obj.get_type_name(), $typename(T)), uvm_root::get())
+        "a handle refers to '%s' of type %s; expected a %s",
+        obj.get_full_name(), obj.get_type_name(), $typename(T)), uvm_root::get())
     return result;
   endfunction
 endclass

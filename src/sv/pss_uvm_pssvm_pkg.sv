@@ -24,6 +24,20 @@ package pss_uvm_pssvm_pkg;
   import pssvm_pkg::*;
   import pssvm_uvm_pkg::*;
 
+  // The handles of UVM objects, made by the engine's converter.
+  class pss_uvm_pssvm_handle_maker extends pss_uvm_pkg::pss_uvm_handle_maker;
+    virtual function chandle make(longint unsigned n);
+      return zsp_rt_bc_pkg::zsp_rt_bc_to_handle(n);
+    endfunction
+    static function bit set();
+      pss_uvm_pssvm_handle_maker maker = new;
+      pss_uvm_pkg::pss_uvm_handle_table::set_maker(maker);
+      return 1;
+    endfunction
+  endclass
+  // Before any process starts, so that a bench has nothing to call.
+  bit pss_uvm_handles_ready = pss_uvm_pssvm_handle_maker::set();
+
   typedef class pss_uvm_host_seq_base;
 
   // Tells the running sequences of one engine which failures are theirs. It

@@ -5,7 +5,7 @@ class pss_uvm_handles #(type BaseT = uvm_object) extends BaseT;
     super.new(name);
   endfunction
 
-  virtual function bit [63:0] pss_uvm_find_s(input string path);
+  virtual function chandle pss_uvm_find_s(input string path);
     uvm_component c = this.m_pss_uvm_lookup(path);
     if (c == null) begin
       uvm_component root = this.get_root();
@@ -18,7 +18,7 @@ class pss_uvm_handles #(type BaseT = uvm_object) extends BaseT;
     return pss_uvm_handle_table::to_handle(c);
   endfunction
 
-  virtual task pss_uvm_find(output bit [63:0] status, input string path);
+  virtual task pss_uvm_find(output chandle status, input string path);
     status = pss_uvm_find_s(path);
   endtask
 endclass
