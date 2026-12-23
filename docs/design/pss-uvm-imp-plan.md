@@ -25,17 +25,17 @@ Run the tests with `direnv exec . python -m pytest tests -q`.
 | 7. Output | done; not run in SV: the Python engine (`pyhdl-if` is not in this environment) |
 | 8. Output of a load that fails: `print`, `message`, `fatal` and `error` texts come before the `PSSVM-ERROR` line | done; not run in SV: the Python engine |
 
-## Landing: what is left
+## Landing
 
-Steps 1 to 8 are committed and pushed on `pss-uvm-imp` in five repos: this one, and
-`zuspec-ir-core`, `zuspec-be-bc`, `zuspec-rt-eng` and `pssc` under `packages/`. Each branch
-is a fast-forward of its `origin/main` (2026-12-23). Nothing is merged.
+Steps 1 to 8 are merged to `main` (2026-12-23, by fast-forward from `pss-uvm-imp`) in five
+repos: this one, and `zuspec-ir-core`, `zuspec-be-bc`, `zuspec-rt-eng` and `pssc` under
+`packages/`. Only the `dev-ts` fix (L4) is left, for the owner to decide.
 
 | Step | State |
 |---|---|
 | L1. Finish the full pssc run | done: the 9 killed files pass with 2 compiles at a time |
 | L2. Compare the failures with `main` | done: no regression; see [the results](pss-uvm-imp-test-results.md) |
-| L3. Merge, in order: ir-core, be-bc, rt-eng, pssc, this repo | open: L2 found no regression, so it can go ahead |
+| L3. Merge, in order: ir-core, be-bc, rt-eng, pssc, this repo | done: all five fast-forwarded |
 | L4. Does the `dev-ts` dep-set of pssc still work with `pssparser` from PyPI? | done: no, it fails on a fresh clone; [proposed fix](pss-uvm-imp-test-results.md), for the owner to decide |
 
 Results of the full run are in `build/pssc-full/` (git-ignored): `rc.txt` has the exit code of
