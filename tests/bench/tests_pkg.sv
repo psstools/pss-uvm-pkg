@@ -1007,8 +1007,8 @@ package tests_pkg;
         end
         // The later action that passes does not hide the failure.
         "in_turn": begin end_ns = 110; run_seq(in_turn, 1); end
-        // (Actions started at once on one component take turns to call an import.)
-        "forked":  begin end_ns = 110; run_seq(forked, 1); end
+        // (Actions started at once overlap: the run ends with the longer one.)
+        "forked":  begin end_ns = 100; run_seq(forked, 1); end
         // A bench that added the listener itself still gets one report.
         "listener_twice": begin
           pssvm_if vm = top.vm();
@@ -1018,7 +1018,7 @@ package tests_pkg;
         end
         // Two sequences at once: the failure is of the one that ran the action.
         "parallel": begin
-          end_ns = 110;
+          end_ns = 100;
           by_name.action = "fail_a";
           other.action = "pass_a";
           fork
