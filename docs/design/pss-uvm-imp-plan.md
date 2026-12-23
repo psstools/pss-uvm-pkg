@@ -25,6 +25,23 @@ Run the tests with `direnv exec . python -m pytest tests -q`.
 | 7. Output | done; not run in SV: the Python engine (`pyhdl-if` is not in this environment) |
 | 8. Output of a load that fails: `print`, `message`, `fatal` and `error` texts come before the `PSSVM-ERROR` line | done; not run in SV: the Python engine |
 
+## Landing: what is left
+
+Steps 1 to 8 are committed and pushed on `pss-uvm-imp` in five repos: this one, and
+`zuspec-ir-core`, `zuspec-be-bc`, `zuspec-rt-eng` and `pssc` under `packages/`. Each branch
+is a fast-forward of its `origin/main` (2026-12-23). Nothing is merged.
+
+| Step | State |
+|---|---|
+| L1. Finish the full pssc run | open: 548 files ran, but 9 `tests/progseq/matrix` files were killed (exit 137) and have no result |
+| L2. Compare the failures with `main` | open: 33 failing tests in 13 files, not yet compared |
+| L3. Merge, in order: ir-core, be-bc, rt-eng, pssc, this repo | open: only if L2 finds no regression |
+| L4. Does the `dev-ts` dep-set of pssc still work with `pssparser` from PyPI? | open: it reads `packages/pssparser/ivpm.yaml`, which a PyPI install probably lacks |
+
+Results of the full run are in `build/pssc-full/` (git-ignored): `rc.txt` has the exit code of
+each file, and there is one log per file. Killed: `test_m_{array,bool_enum_cast,components,control,ints,library,refusals,registers,struct}.py`.
+They probably ran out of memory: `trace_harness.run_many` starts one compile per `os.cpu_count()`.
+
 ## Ground rules
 
 - **Environment:** run everything through the repo's `.envrc`, from the repo
