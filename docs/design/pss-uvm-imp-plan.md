@@ -34,7 +34,7 @@ is a fast-forward of its `origin/main` (2026-12-23). Nothing is merged.
 | Step | State |
 |---|---|
 | L1. Finish the full pssc run | open: 548 files ran, but 9 `tests/progseq/matrix` files were killed (exit 137) and have no result |
-| L2. Compare the failures with `main` | open: 33 failing tests in 13 files, not yet compared |
+| L2. Compare the failures with `main` | open: 33 failing tests in 14 files, not yet compared |
 | L3. Merge, in order: ir-core, be-bc, rt-eng, pssc, this repo | open: only if L2 finds no regression |
 | L4. Does the `dev-ts` dep-set of pssc still work with `pssparser` from PyPI? | open: it reads `packages/pssparser/ivpm.yaml`, which a PyPI install probably lacks |
 
