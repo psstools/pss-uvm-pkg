@@ -33,14 +33,15 @@ is a fast-forward of its `origin/main` (2026-12-23). Nothing is merged.
 
 | Step | State |
 |---|---|
-| L1. Finish the full pssc run | open: 548 files ran, but 9 `tests/progseq/matrix` files were killed (exit 137) and have no result |
-| L2. Compare the failures with `main` | open: 33 failing tests in 14 files, not yet compared |
-| L3. Merge, in order: ir-core, be-bc, rt-eng, pssc, this repo | open: only if L2 finds no regression |
-| L4. Does the `dev-ts` dep-set of pssc still work with `pssparser` from PyPI? | open: it reads `packages/pssparser/ivpm.yaml`, which a PyPI install probably lacks |
+| L1. Finish the full pssc run | done: the 9 killed files pass with 2 compiles at a time |
+| L2. Compare the failures with `main` | done: no regression; see [the results](pss-uvm-imp-test-results.md) |
+| L3. Merge, in order: ir-core, be-bc, rt-eng, pssc, this repo | open: L2 found no regression, so it can go ahead |
+| L4. Does the `dev-ts` dep-set of pssc still work with `pssparser` from PyPI? | done: no, it fails on a fresh clone; [proposed fix](pss-uvm-imp-test-results.md), for the owner to decide |
 
 Results of the full run are in `build/pssc-full/` (git-ignored): `rc.txt` has the exit code of
 each file, and there is one log per file. Killed: `test_m_{array,bool_enum_cast,components,control,ints,library,refusals,registers,struct}.py`.
-They probably ran out of memory: `trace_harness.run_many` starts one compile per `os.cpu_count()`.
+They ran out of memory: `trace_harness.run_many` starts one compile per `os.cpu_count()`. The rerun logs
+(`*.rerun*.log`) and the logs of `main` (`main/`) are beside them.
 
 ## Ground rules
 
@@ -48,8 +49,8 @@ They probably ran out of memory: `trace_harness.run_many` starts one compile per
   root: `direnv exec . <command>`. It puts this packet's `pssc`, `verilator`
   (5.055) and `python` on `PATH` and sets `IVPM_PACKAGES`. UVM is at
   `packages/uvm/src`; the `uvm` package sets no variable.
-- **No commits or pushes**, in this repo or in any under `packages/`. The owner
-  does that. Leave work in the tree.
+- **Commits and pushes** (owner, 2026-12-23): signed off, only to this repo and the four tool
+  repos above. No force-push, tag or release.
 - **`packages/`:** engine and `pssc` changes this work needs are made in place in
   `pssc`, `zuspec-rt-eng` and `zuspec-be-bc` (owner, 2026-12-22). Those are
   separate repos that also hold the owner's uncommitted changes: keep them.
