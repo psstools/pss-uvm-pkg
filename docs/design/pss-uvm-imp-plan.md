@@ -29,14 +29,14 @@ Run the tests with `direnv exec . python -m pytest tests -q`.
 
 Steps 1 to 8 are merged to `main` (2026-12-23, by fast-forward from `pss-uvm-imp`) in five
 repos: this one, and `zuspec-ir-core`, `zuspec-be-bc`, `zuspec-rt-eng` and `pssc` under
-`packages/`. Only the `dev-ts` fix (L4) is left, for the owner to decide.
+`packages/`. Nothing is left: the owner chose to remove `dev-ts` (L4).
 
 | Step | State |
 |---|---|
 | L1. Finish the full pssc run | done: the 9 killed files pass with 2 compiles at a time |
 | L2. Compare the failures with `main` | done: no regression; see [the results](pss-uvm-imp-test-results.md) |
 | L3. Merge, in order: ir-core, be-bc, rt-eng, pssc, this repo | done: all five fast-forwarded |
-| L4. Does the `dev-ts` dep-set of pssc still work with `pssparser` from PyPI? | done: no, it fails on a fresh clone; [proposed fix](pss-uvm-imp-test-results.md), for the owner to decide |
+| L4. Does the `dev-ts` dep-set of pssc still work with `pssparser` from PyPI? | done: no, it failed on a fresh clone. Nothing used it, so it was removed from pssc; see [the results](pss-uvm-imp-test-results.md) |
 
 Results of the full run are in `build/pssc-full/` (git-ignored): `rc.txt` has the exit code of
 each file, and there is one log per file. Killed: `test_m_{array,bool_enum_cast,components,control,ints,library,refusals,registers,struct}.py`.

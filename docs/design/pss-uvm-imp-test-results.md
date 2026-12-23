@@ -59,6 +59,9 @@ exit with code 5: they have no tests to run here.
 
 ## The dev-ts dep-set of pssc (L4)
 
+**Removed from pssc on 2026-12-23**, by the owner's decision: nothing used it, and pssparser's own `ts-build`
+dep-set, in a pssparser checkout, does the same job. The rest of this section is the record from before that.
+
 It no longer works on a fresh clone. Tried in scratch copies, without installing Python packages:
 
 | `ivpm.yaml` | `ivpm update`, then `ivpm update -d dev-ts --force` |
@@ -66,7 +69,7 @@ It no longer works on a fresh clone. Tried in scratch copies, without installing
 | branch (`pssparser` from PyPI) | fails: `file not found: .../packages/pssparser/ivpm.yaml` |
 | `main` (`pssparser` from git) | works; `emsdk` is fetched |
 
-Proposed fix, not applied: take the sources in `dev-ts` only, in place of the `pssparser-ts-build` entry.
+Proposed fix, not used: take the sources in `dev-ts` only, in place of the `pssparser-ts-build` entry.
 
 ```yaml
   - name: dev-ts
