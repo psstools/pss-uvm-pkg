@@ -13,8 +13,8 @@ There are two parts to know:
 
 | Where | What |
 |---|---|
-| PSS | `import pss_uvm_pkg::*;` gives the functions and `uvm_component_c` ([source](../src/pss/pss_uvm_pkg.pss)) |
-| UVM | the class `pss_uvm_imp`, which implements them for your bench ([source](../src/sv/pss_uvm_imp.svh)) |
+| PSS | `import pss_uvm_pkg::*;` gives the functions and `uvm_component_c` ([source](https://github.com/psstools/pss-uvm-pkg/blob/main/src/pss/pss_uvm_pkg.pss)) |
+| UVM | the class `pss_uvm_imp`, which implements them for your bench ([source](https://github.com/psstools/pss-uvm-pkg/blob/main/src/sv/pss_uvm_imp.svh)) |
 
 ## The example
 
@@ -24,7 +24,7 @@ at 0, and the four registers are at `'h1000`.
 
 Before PSS, the bench is ordinary UVM: an environment `env` with a sequencer
 `sqr`, a driver, a register model, and a sequence `fill_seq`. It is in
-[example_env_pkg.sv](../tests/bench/example_env_pkg.sv), and nothing in it
+[example_env_pkg.sv](https://github.com/psstools/pss-uvm-pkg/blob/main/tests/bench/example_env_pkg.sv), and nothing in it
 knows about PSS.
 
 ### The PSS model
